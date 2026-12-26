@@ -1,0 +1,17 @@
+{
+  "name": "ペーパークラフト・ファクトリー",
+  "short_name": "製紙工場ゲーム",
+  "description": "製紙工場の原料投入から抄紙・加工・出荷までを体験するシミュレーションゲーム",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1e293b",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
