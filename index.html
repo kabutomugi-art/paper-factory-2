@@ -126,13 +126,63 @@
 
     function addLog(msg) {
       const p = document.createElement('div');
-      p.textContent = `[${new Date().toLocaleTimeString('ja-JP')}]${msg}`;
+      p.textContent = `[${new Date().toLocaleTimeString('ja-JP')}] ${msg}`;
       logEl.prepend(p);
       if (logEl.children.length > 20) logEl.removeChild(logEl.lastChild);
     }
 
     function updateUI() {
-      profitEl.textContent = `¥${Math.floor(profit).toLocaleString()}`; stockEl.textContent = Math.floor(stock); speedVal.textContent = speedInput.value; recycleVal.textContent = recycleInput.value; if (broken) { statusEl.textContent = '断紙発生!'; statusEl.className = 'badge stop'; } else if (!running) { statusEl.textContent = '停止中'; statusEl.className = 'badge stop'; } else { statusEl.textContent = '稼働中'; statusEl.className = 'badge run'; } }  speedInput.oninput = updateUI; recycleInput.oninput = updateUI;  document.getElementById('toggleBtn').onclick = () => { if (broken) return addLog('先に「断紙復旧」を押してください'); running = !running; addLog(running ? 'ライン稼働再開' : 'ライン一時停止'); updateUI(); };  document.getElementById('fixBtn').onclick = () => { if (!broken) return addLog('現在、断紙は起きていません'); broken = false; running = true; profit -= 5000; addLog('断紙を復旧しました（補修費 ¥5,000）'); updateUI(); };  document.getElementById('shipBtn').onclick = () => { const qty = Math.floor(stock); if (qty <= 0) return addLog('出荷できる在庫がありません'); const sales = qty * 1800; stock -= qty; profit += sales; addLog(`${qty}ケース出荷！売上 +¥${sales.toLocaleString()}`); if (profit >= 150000) addLog('🎉 目標営業利益 ¥150,000 達成！'); updateUI(); };  document.getElementById('upgradeBtn').onclick = () => { if (profit < 50000) return addLog('資金が足りません（¥50,000必要）'); profit -= 50000; level++; addLog(`設備をLv.${level}に強化！生産効率アップ＆断紙率ダウン`);
+      profitEl.textContent = `¥${Math.floor(profit).toLocaleString()}`;
+      stockEl.textContent = Math.floor(stock);
+      speedVal.textContent = speedInput.value;
+      recycleVal.textContent = recycleInput.value;
+      if (broken) {
+        statusEl.textContent = '断紙発生!';
+        statusEl.className = 'badge stop';
+      } else if (!running) {
+        statusEl.textContent = '停止中';
+        statusEl.className = 'badge stop';
+      } else {
+        statusEl.textContent = '稼働中';
+        statusEl.className = 'badge run';
+      }
+    }
+
+    speedInput.oninput = updateUI;
+    recycleInput.oninput = updateUI;
+
+    document.getElementById('toggleBtn').onclick = () => {
+      if (broken) return addLog('先に「断紙復旧」を押してください');
+      running = !running;
+      addLog(running ? 'ライン稼働再開' : 'ライン一時停止');
+      updateUI();
+    };
+
+    document.getElementById('fixBtn').onclick = () => {
+      if (!broken) return addLog('現在、断紙は起きていません');
+      broken = false;
+      running = true;
+      profit -= 5000;
+      addLog('断紙を復旧しました（補修費 ¥5,000）');
+      updateUI();
+    };
+
+    document.getElementById('shipBtn').onclick = () => {
+      const qty = Math.floor(stock);
+      if (qty <= 0) return addLog('出荷できる在庫がありません');
+      const sales = qty * 1800;
+      stock -= qty;
+      profit += sales;
+      addLog(`${qty}ケース出荷！売上 +¥${sales.toLocaleString()}`);
+      if (profit >= 150000) addLog('🎉 目標営業利益 ¥150,000 達成！');
+      updateUI();
+    };
+
+    document.getElementById('upgradeBtn').onclick = () => {
+      if (profit < 50000) return addLog('資金が足りません（¥50,000必要）');
+      profit -= 50000;
+      level++;
+      addLog(`設備をLv.${level}に強化！生産効率アップ＆断紙率ダウン`);
       updateUI();
     };
 
@@ -165,4 +215,47 @@
       ctx.fillRect(400, 70, 100, 100);
       ctx.fillStyle = '#ffffff';
       ctx.fillText('加工・包装', 418, 115);
-      ctx.fillText(`Lv
+      ctx.fillText(`Lv.${level}`, 435, 138);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`生産進捗: ${Math.floor(progress)}%`, 20, 210);
+      ctx.fillText(`速度: ${speedInput.value}% / 古紙: ${recycleInput.value}%`, 20, 35);
+    }
+
+    setInterval(() => {
+      if (running && !broken) {
+        const speed = Number(speedInput.value);
+        const recycle = Number(recycleInput.value);
+        progress += (speed / 8) * (1 + (level - 1) * 0.3);
+
+        const costPerTick = (speed * 8) * (1 - recycle * 0.004);
+        profit -= costPerTick;
+
+        if (progress >= 100) {
+          progress -= 100;
+          stock += 1;
+        }
+
+        const risk = Math.max(0.002, ((speed - 40) / 3000) / level);
+        if (Math.random() < risk) {
+          broken = true;
+          running = false;
+          addLog('⚠️ 断紙が発生しました！「断紙復旧」を押してください');
+        }
+        updateUI();
+      }
+      draw();
+    }, 100);
+
+    addLog('工場が稼働を開始しました。');
+    updateUI();
+    draw();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
